@@ -10,6 +10,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+import { RootStackParamList } from "../../navigation/RootNavigator";
+
 import ScreenContainer from "../../components/common/ScreenContainer";
 
 import {
@@ -25,6 +30,9 @@ type Model = {
   provider: "local" | "cloud";
 };
 
+type SettingsNavigationProp =
+  NativeStackNavigationProp<RootStackParamList>;
+
 const models: Model[] = [
   {
     id: "default",
@@ -34,6 +42,10 @@ const models: Model[] = [
 ];
 
 export default function SettingsScreen() {
+
+  const navigation =
+    useNavigation<SettingsNavigationProp>();
+
   const [selectedModel, setSelectedModel] =
     useState<Model>(models[0]);
 
@@ -224,6 +236,46 @@ export default function SettingsScreen() {
               </Text>
             </View>
           </View>
+        </View>
+
+        {/* AI Assistant */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>
+            TRADE RETRO INTELLIGENCE
+          </Text>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.aiAssistantCard,
+              pressed && styles.aiAssistantCardPressed,
+            ]}
+            onPress={() => navigation.navigate("AI")}
+          >
+            <View style={styles.aiAssistantIcon}>
+              <Ionicons
+                name="sparkles-outline"
+                size={20}
+                color={Colors.primary}
+              />
+            </View>
+
+            <View style={styles.aiAssistantContent}>
+              <Text style={styles.aiAssistantTitle}>
+                Open AI Assistant
+              </Text>
+
+              <Text style={styles.aiAssistantSubtitle}>
+                Analyse markets, strategies and
+                backtesting results with TradeRetro AI.
+              </Text>
+            </View>
+
+            <Ionicons
+              name="arrow-forward"
+              size={17}
+              color={Colors.textMuted}
+            />
+          </Pressable>
         </View>
 
         {/* Custom API Configuration */}
@@ -640,6 +692,72 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: Typography.caption,
     fontWeight: "600",
+  },
+
+  // --------------------------------------------
+  // AI Assistant
+  // --------------------------------------------
+
+  aiAssistantCard: {
+    minHeight: 68,
+    padding: Spacing.md,
+
+    backgroundColor: Colors.surface,
+
+    borderWidth: 1,
+    borderColor: Colors.border,
+
+    borderRadius: Radius.lg,
+
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  aiAssistantCardPressed: {
+    opacity: 0.75,
+
+    borderColor: Colors.primary,
+  },
+
+  aiAssistantIcon: {
+    width: 38,
+    height: 38,
+
+    marginRight: Spacing.md,
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    backgroundColor:
+      "rgba(245, 158, 11, 0.10)",
+
+    borderWidth: 1,
+    borderColor:
+      "rgba(245, 158, 11, 0.20)",
+
+    borderRadius: Radius.sm,
+  },
+
+  aiAssistantContent: {
+    flex: 1,
+
+    paddingRight: Spacing.sm,
+  },
+
+  aiAssistantTitle: {
+    color: Colors.textPrimary,
+
+    fontSize: Typography.body,
+    fontWeight: "600",
+  },
+
+  aiAssistantSubtitle: {
+    marginTop: 3,
+
+    color: Colors.textMuted,
+
+    fontSize: Typography.caption,
+    lineHeight: 17,
   },
 
   // --------------------------------------------
