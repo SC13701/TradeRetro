@@ -3,19 +3,15 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
 import DashboardScreen from "../features/dashboard/DashboardScreen";
-import PortfolioScreen from "../features/portfolio/PortfolioScreen";
 import MarketScreen from "../features/market/MarketScreen";
 import WatchlistScreen from "../features/watchlist/WatchlistScreen";
-import SettingsScreen from "../features/settings/SettingsScreen";
 
 import { Colors, Typography } from "../theme";
 
 export type MainTabParamList = {
   Dashboard: undefined;
-  Portfolio: undefined;
   Market: undefined;
   Watchlist: undefined;
-  Settings: undefined;
 };
 
 const Tab =
@@ -70,12 +66,6 @@ export default function BottomTabs() {
                 : "home-outline";
               break;
 
-            case "Portfolio":
-              icon = focused
-                ? "briefcase"
-                : "briefcase-outline";
-              break;
-
             case "Market":
               icon = focused
                 ? "trending-up"
@@ -86,12 +76,6 @@ export default function BottomTabs() {
               icon = focused
                 ? "star"
                 : "star-outline";
-              break;
-
-            case "Settings":
-              icon = focused
-                ? "settings"
-                : "settings-outline";
               break;
           }
 
@@ -111,11 +95,6 @@ export default function BottomTabs() {
       />
 
       <Tab.Screen
-        name="Portfolio"
-        component={PortfolioScreen}
-      />
-
-      <Tab.Screen
         name="Market"
         component={MarketScreen}
       />
@@ -123,11 +102,6 @@ export default function BottomTabs() {
       <Tab.Screen
         name="Watchlist"
         component={WatchlistScreen}
-      />
-
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
       />
     </Tab.Navigator>
   );

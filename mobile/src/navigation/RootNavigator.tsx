@@ -12,7 +12,6 @@ import MarketDetailScreen from "../features/marketDetail/MarketDetailScreen";
 import BacktestScreen from "../features/Backtest/BacktestScreen";
 import BacktestResultsScreen from "../features/Backtest/BacktestResultsScreen";
 import WatchlistScreen from "../features/watchlist/WatchlistScreen";
-import AIScreen from "../features/AI/AIScreen";
 
 import { BacktestResponse } from "../types/Backtest";
 
@@ -72,14 +71,6 @@ export default function RootNavigator() {
         <Stack.Screen
           name="BacktestResults"
           component={BacktestResultsScreen}
-        />
-
-        <Stack.Screen
-          name="AI"
-          component={AIScreen}
-          options={{
-            headerShown: false,
-          }}
         />
       </Stack.Navigator>
     </NavigationContainer>

@@ -1,3 +1,17 @@
+{/*
+ * WatchlistScreen.tsx
+ *
+ * This screen displays the user's choice of stocks or commodities.
+ * Users can add or remove markets from their watchlist,
+ * and view live price updates for each market.
+ *
+ * The watchlist is persisted in local storage, so it
+ * remains available across app restarts.
+ *
+ * This is a special feature adapted for the TradeRetro app, not part of the web version.
+ * It allows users to quickly access and monitor their preferred markets.
+ */}
+
 import React, { useCallback, useState } from "react";
 
 import {
