@@ -156,11 +156,11 @@ The engine is an evaluator for hypothesis testing, not an execution system — i
 
 - **Live plane:** Upstox V3 WebSocket (protobuf-encoded `MarketDataFeed.proto`), redeemed via Upstox OAuth2 (token persisted in Redis with 1-year TTL). A built-in **simulator** (`PIPELINE_MODE=simulate`, default) bootstraps base prices from the warehouse and oscillates them, so the whole stack runs without credentials or market hours.
 - **Historical plane:** yfinance EOD OHLCV, incremental via per-ticker `ops.data_catalog` watermarks; quality gates (hard checks block, soft checks warn); gap detection uses NIFTY 50 as the empirical NSE calendar — no hardcoded holiday list.
-- **Medallion warehouse:** `bronze` (append-only ticks, 30-day retention) → `silver` (cleaned 1-min OHLCV, idempotent upserts) → `gold` (5-min / daily continuous aggregates). 11 version-controlled migrations (000–010) applied on first boot.
-- **Telemetry:** `ops.pipeline_metrics` hypertable feeds the Grafana dashboards; `/api/health/pipeline` surfaces live tick rate and per-layer freshness.
+- **Medallion warehouse:** `bronze` (append-only ticks, 30-day retention) → `silver` (cleaned 1-min OHLCV, idempotent upserts) → `gold` (5-min / daily continuous aggregates). 12 version-controlled migrations (000–011) applied on first boot; `011` adds a `timestamp` index for the pipeline-health query.
+- **Telemetry:** `ops.pipeline_metrics` hypertable feeds the Grafana dashboards; `/api/health/pipeline` surfaces live tick rate and per-layer freshness. Pipeline-health latency depends on database scale (full-scan at large `bronze` row counts without caching); the `timestamp` index in `011` mitigates but does not guarantee sub-500 ms at production scale.
 - **Self-healing:** a reconciler (live mode, every 3 min during market hours) detects missing 1-min silver buckets and patches them from the Upstox intraday-candle REST API (`source='reconciled'` lineage).
 - **Fallback & lineage:** `/api/live/quotes` resolves Redis-first (tick age < 60 s) with EOD fallback — every quote carries `source: upstox | eod` and `stale_days`, so the frontend never hides where a number came from.
-- Measured throughput: sub-second tick→bronze latency up to ~2,500 ticks/s, zero ticks lost at 10,000/s (see benchmark report).
+- Measured throughput (simulator benchmark, `PIPELINE_MODE=simulate` — synthetic ticks): sub-second tick→bronze latency up to ~2,500 ticks/s, zero ticks lost at 10,000/s (see benchmark report). Live Upstox throughput depends on market-data rate and network; do not quote simulator figures as live production.
 
 ## Strategy Assessment
 
@@ -339,6 +339,7 @@ CI (.github/workflows/ci.yml) runs `ruff check .` and `python -m pytest tests/ -
 - **AI Copilot** is synchronous/stateless with no auth, memory, RAG, agents, tool calling, or failover — see [docs/ai/AI_LIMITATIONS.md](docs/ai/AI_LIMITATIONS.md).
 - **Backtesting** is an offline evaluator on **daily** bars for five strategies; it does not support intraday strategies or live paper trading, and it is not financial advice.
 - **Telemetry** (Grafana/Prefect) depends on the containerized observability stack being up; the app itself degrades gracefully when they are not.
+- **Deployment scope:** the API uses wildcard CORS (`allow_origins=["*"]`) and no rate limiting or authentication on `/api/ai/*` — intentionally retained for local capstone/demo deployment; production would require restricted origins, auth, and rate limiting. `/api/health/pipeline` does live `COUNT(*)`/`MAX(timestamp)` scans whose latency grows with `bronze.market_ticks` size; the `011` timestamp index mitigates this but caching would be needed for guaranteed sub-second behaviour at production scale.
 
 ## Future Roadmap
 

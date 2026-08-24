@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useId } from 'react';
 import { Plus, AlertCircle, Loader } from 'lucide-react';
 
 const API = 'http://localhost:8000';
 
 export default function TickerInput({ value, onChange, onAdded, assetClassFilter, label = 'Select Asset', disabled }) {
+  const selectId = useId();
   const [universe, setUniverse] = useState([]);
   const [localValue, setLocalValue] = useState(value || '');
   const [addOpen, setAddOpen] = useState(false);
@@ -98,9 +99,10 @@ export default function TickerInput({ value, onChange, onAdded, assetClassFilter
 
   return (
     <div className="form-field ticker-input">
-      <label>{label}</label>
+      <label htmlFor={selectId}>{label}</label>
       <div className="ticker-select-row">
         <select
+          id={selectId}
           value={localValue}
           onChange={(e) => handleSelect(e.target.value)}
           disabled={disabled || addState.status === 'polling' || addState.status === 'adding'}

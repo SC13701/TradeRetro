@@ -48,3 +48,12 @@ docs/generate_pdf_frontend.py
 
 # Local-only design notes
 docs/design-decisions.md
+
+# Generated test / audit artifacts (keep repository clean for examiners)
+python-engine/pytest_output.txt
+python-engine/ai_count.txt
+python-engine/total_count.txt
+python-engine/log.txt
+python-engine/measure.py
+python-engine/start_api.bat
+python-engine/start_server.bat

@@ -77,7 +77,7 @@ export default function ControlBar() {
         <div className="cb-group-title">6. Run Backtest</div>
         <div className="cb-execution-row">
           <label className="cost-toggle" title="Apply Indian taxes (STT, brokerage, slippage)">
-            <input type="checkbox" checked={applyCosts} onChange={toggleCosts} />
+            <input type="checkbox" checked={applyCosts} onChange={toggleCosts} aria-label="Apply Indian taxes (STT, brokerage, slippage)" />
             <span className="cost-toggle-slider" />
             <span className="cost-toggle-label">{applyCosts ? 'Net of costs' : 'Gross'}</span>
           </label>

@@ -9,12 +9,12 @@ function fmtPct(v) {
 function evaluateAssessment(metrics, analytics) {
   if (!metrics) return { rating: 'WEAK', tone: 'neg', summary: 'Insufficient metric data.' };
 
-  const ret = metrics.totalReturnPct ?? 0;
+  const ret = metrics.totalReturn ?? 0;
   const winRate = metrics.winRate ?? 0;
-  const maxDd = Math.abs(metrics.maxDrawdownPct ?? 0);
+  const maxDd = Math.abs(metrics.maxDrawdown ?? 0);
   const sharpe = metrics.sharpeRatio ?? 0;
   const trades = metrics.totalTrades ?? 0;
-  const bnh = analytics?.benchmark?.totalReturn ?? 0;
+  const bnh = metrics.buyHoldReturn ?? 0;
   const excess = ret - bnh;
 
   if (trades < 2) {

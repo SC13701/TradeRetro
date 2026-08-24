@@ -226,7 +226,7 @@ export default function Dashboard({ onLogoClick, theme, onToggleTheme }) {
               <span className="sync-dot" />
               <span>Synced</span>
             </div>
-            <button className="theme-toggle" onClick={onToggleTheme} title="Toggle theme">
+            <button className="theme-toggle" onClick={onToggleTheme} title="Toggle theme" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
           </div>
@@ -320,7 +320,7 @@ export default function Dashboard({ onLogoClick, theme, onToggleTheme }) {
             <div className="drawer-footer">
               <MarketClock />
               <div className="drawer-footer-actions">
-                <button className="theme-toggle-btn" onClick={onToggleTheme}>
+                <button className="theme-toggle-btn" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
                   {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                   <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
                 </button>
