@@ -2,30 +2,15 @@
 Tests for Feedback viewing — POST persists, GET lists.
 """
 import os
-import sys
-import types
-import tempfile
 import shutil
-from unittest.mock import AsyncMock, patch, MagicMock
-import sys
-
-for mod_name in ("redis", "redis.asyncio", "asyncpg", "prefect", "prefect.deployments", "prefect.runtime"):
-    if mod_name not in sys.modules:
-        try:
-            __import__(mod_name)
-        except ImportError:
-            stub = types.ModuleType(mod_name)
-            stub.Redis = MagicMock
-            stub.Pool = MagicMock
-            stub.flow = lambda *a, **kw: (lambda f: f)
-            stub.task = lambda *a, **kw: (lambda f: f)
-            stub.get_run_logger = MagicMock
-            sys.modules[mod_name] = stub
+import tempfile
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
+
+import routers.feedback as fb_module
 import services.db
 import services.redis_client
-import routers.feedback as fb_module
 
 def _client():
     with (

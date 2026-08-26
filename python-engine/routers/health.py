@@ -121,7 +121,7 @@ async def pipeline_health():
                     total = 0
                 return {"total_rows": int(total), "latest_ts": latest["latest_ts"], "instruments": instruments}
 
-        bronze_q = None  # handled via _fetch_bronze
+        # bronze query is handled via _fetch_bronze()
         silver_q = "SELECT count(*) AS bars, max(bucket) AS latest_bucket, count(DISTINCT instrument_key) AS instruments FROM silver.ohlcv_1min"
         gold5_q = "SELECT count(*) AS bars, max(bucket_5m) AS latest_bucket FROM gold.ohlcv_5min"
         goldD_q = "SELECT count(*) AS bars, max(trade_date) AS latest_bucket FROM gold.ohlcv_daily"
