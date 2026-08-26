@@ -3,8 +3,10 @@ node_modules/
 dist/
 build/
 
-# Environment
+# Environment & Secrets
 .env
+.env.*
+!.env.example
 
 # Python
 venv/
@@ -15,9 +17,12 @@ __pycache__/
 
 # OS Files
 .DS_Store
+Thumbs.db
 
 # Logs
 *.log
+/backend.log
+/frontend_run.log
 
 # Docker volumes
 pgdata/
@@ -25,31 +30,38 @@ pgdata/
 # yfinance cache
 .yfinance-cache/
 
-# Claude Code local settings
+# AI coding-agent metadata, reports & local settings
+/.opencode/
+/.agents/
 .claude/settings.local.json
 
-# Temporary OpenCode workspace
-.opencode/
-
-# Temporary QA artifacts
+# Temporary QA / debug scripts
 *.tmp.mjs
-capture_screenshots.js
+/.fb-debug.tmp.mjs
+/.final-qa.tmp.mjs
+/.qa-probe.tmp.mjs
+/capture_screenshots.js
 
-# TradeRetro local QA / temporary files
-.final-qa.tmp.mjs
-.fb-debug.tmp.mjs
+# Temporary directories and local archives
+/tmp/
+tmp/
+docs.zip
 
-# Documentation build / generation artifacts
+# Documentation generation utilities & internal notes
+/docs/generate_pdf.py
+/docs/generate_pdf_ai.py
+/docs/generate_pdf_frontend.py
+/docs/_pdf_helpers.py
 docs/assets/
 docs/__pycache__/
-docs/_pdf_helpers.py
-docs/generate_pdf_ai.py
-docs/generate_pdf_frontend.py
-
-# Local-only design notes
 docs/design-decisions.md
 
-# Generated test / audit artifacts (keep repository clean for examiners)
+# Internal reports & intermediate docs (final PDFs + README are canonical)
+/docs/current/
+/docs/release-audit/
+/docs/report/
+
+# Generated test / audit artifacts
 python-engine/pytest_output.txt
 python-engine/ai_count.txt
 python-engine/total_count.txt
@@ -57,3 +69,6 @@ python-engine/log.txt
 python-engine/measure.py
 python-engine/start_api.bat
 python-engine/start_server.bat
+
+# Feedback submissions (persisted to host via Docker bind mount, not committed)
+feedback/*.txt

@@ -144,10 +144,15 @@ async def submit_feedback(payload: FeedbackPayload):
         ""
     ]
 
-    # 4. Write to text file safely
-    try:
+    # 4. Write to text file safely (offloaded to thread to avoid blocking event loop)
+    import asyncio
+
+    def _write():
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("\n".join(lines))
+
+    try:
+        await asyncio.to_thread(_write)
     except Exception:
         raise HTTPException(status_code=500, detail="Failed to persist feedback submission.")
 
@@ -156,3 +161,86 @@ async def submit_feedback(payload: FeedbackPayload):
         "message": "Feedback submitted successfully.",
         "feedback_id": f"FB-{now.strftime('%Y%m%d%H%M%S')}-{_counter:03d}"
     }
+
+
+@router.get("")
+async def list_feedback():
+    """
+    Developer/admin endpoint to retrieve stored feedback.
+    Returns newest-first list of parsed feedback entries.
+    Corrupt/unreadable files are skipped (do not crash).
+    Empty storage returns [].
+    """
+    import glob
+
+    def _parse_file(filepath: str) -> dict | None:
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                content = f.read()
+            lines = content.splitlines()
+            # Helper to find "Key:  value" lines
+            def _find(prefix: str) -> str:
+                for ln in lines:
+                    if ln.startswith(prefix):
+                        return ln[len(prefix):].strip()
+                return ""
+
+            fid = _find("Feedback ID: ")
+            ts = _find("Timestamp:   ")
+            # Fallback to file mtime if timestamp missing
+            if not ts:
+                try:
+                    ts = datetime.fromtimestamp(os.path.getmtime(filepath)).isoformat()
+                except Exception:
+                    ts = ""
+            # Extract known fields by scanning for section markers
+            def _section_value(header: str) -> str:
+                # Find header line, next non-empty line is value
+                for i, ln in enumerate(lines):
+                    if ln.strip() == header:
+                        # Next line(s) until blank or next header
+                        if i + 1 < len(lines):
+                            val = lines[i + 1].strip()
+                            return "" if val == "N/A" else val
+                return ""
+
+            return {
+                "feedback_id": fid or os.path.basename(filepath).replace(".txt", ""),
+                "timestamp": ts,
+                "filename": os.path.basename(filepath),
+                "email": _find("Email:       "),
+                "role": _find("Role:        "),
+                "experienceLevel": _find("Experience:  "),
+                "experience": _find("  Overall feel:      "),
+                "navigation": _find("  Navigation ease:   "),
+                "helped": _find("  Helped:            "),
+                "engine": _find("  Backtest Engine:   "),
+                "controls": _find("  Controls clarity:  "),
+                "metrics": _find("  Metrics:           "),
+                "copilot": _find("  AI Copilot:        "),
+                "copilotHelped": _find("  Copilot helped:    "),
+                "ui": _find("  UI / Frontend:     "),
+                "design": _find("  Visual design:     "),
+                "mostUseful": _section_value("[Most Useful Feature]:"),
+                "confusing": _section_value("[What Could Be Confusing / Hard to Find]:"),
+                "copilotImprove": _section_value("[AI Copilot Could Be Better]:"),
+                "improve": _section_value("[Single Biggest Improvement Idea]:"),
+                "liked": _section_value("[What Deserves to Stay]:"),
+                "raw_text": content,
+            }
+        except Exception:
+            return None
+
+    try:
+        files = glob.glob(os.path.join(FEEDBACK_DIR, "feedback_*.txt"))
+        # Newest first: sort by filename descending (timestamp + counter) or mtime
+        files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+        entries = []
+        for fp in files:
+            parsed = _parse_file(fp)
+            if parsed is not None:
+                entries.append(parsed)
+        return {"feedback": entries, "count": len(entries)}
+    except Exception as exc:
+        # Never crash; return empty with error hint
+        return {"feedback": [], "count": 0, "error": str(exc)}

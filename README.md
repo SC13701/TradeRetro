@@ -111,7 +111,7 @@ The Python engine lives in `python-engine/` and is organized by responsibility:
 | `engine/` | Strategies, indicators, execution (next-bar-open), costs, metrics, walk-forward, sweeps |
 | `pipeline/` | Upstox WebSocket producer/consumer, silver aggregator, reconciler, EOD Prefect flows |
 | `ai/` | AI Copilot service: registry, provider factory, context builder, prompt builder, providers |
-| `run_api_with_dummy_redis.py` / tests | Standalone (captive) runtime without Postgres/Redis for local UI exploration; pytest suite (335 functions) |
+| `run_api_with_dummy_redis.py` / tests | Standalone (captive) runtime without Postgres/Redis for local UI exploration; 344 automated pytest cases passing across 335 test functions (229 AI cases + 5 feedback tests) |
 
 Design choices: vectorized pandas/numpy simulation for the five daily-bar strategies; asyncpg connection pool shared across routers via FastAPI lifespan; SQL migrations (000–010) auto-applied on first boot; a startup catch-up scheduler for the EOD pipeline; and an advisory AI sidecar that can never touch the deterministic trading path.
 
@@ -149,6 +149,7 @@ The client lives in `client/` (React 19 + Vite 7 + Zustand 5), structured as fea
 - **Cost model** — Indian equity transaction costs (STT, stamp duty, GST, brokerage, SEBI turnover fee, exchange charges) with deterministic slippage; toggleable per run.
 - **Walk-forward analysis** — per-fold in-sample optimization then out-of-sample testing, stitched OOS equity curve, efficiency ratio and a `robust / marginal / overfit` verdict. Catches curve-fitting.
 - **Performance metrics** — computed client-side from the equity curve and trade log (no extra round-trip): Sharpe, Sortino, Calmar, max drawdown + duration, VaR 95%, monthly heatmap, return distribution, win rate, profit factor, expectancy, streaks, alpha vs buy-and-hold.
+- **Synthetic fallback (standalone/demo)** — when `raw.historical_prices` has no rows or DB is offline (`run_api_with_dummy_redis.py`), `services/synthetic_fallback` generates deterministic Business-day OHLCV (seed per ticker) and `POST /api/backtest` returns `metadata.isSynthetic:true` + `dataSource:synthetic_fallback`; UI shows amber `Demo data — synthetic fallback` banner. **Never described as real market data.** Real mode (`isSynthetic:false`, `timescaledb_medallion`) is used when Docker DB has rows.
 
 The engine is an evaluator for hypothesis testing, not an execution system — it does not place real orders.
 
@@ -186,7 +187,7 @@ Alongside: a live ticker row (Redis-first, auto-polling), the India VIX gauge wi
 
 ## Feedback
 
-An in-app feedback modal (triggered from the sidebar) lets reviewers capture comments during the release process without leaving the product: category + free-text, submitted to `POST /api/feedback` and persisted server-side. It is a lightweight release-process channel, not a customer-support system.
+An in-app feedback modal (triggered from the sidebar) lets reviewers capture comments during the release process without leaving the product: category + free-text, submitted to `POST /api/feedback` and persisted as `feedback_*.txt` in the project's `feedback/` directory (Docker mounts `./feedback:/app/feedback` so submissions survive container recreation). Retrieve stored feedback via `GET /api/feedback` (newest first, empty `[]` if none). It is a lightweight release-process channel, not a customer-support system.
 
 ## AI Copilot
 
@@ -200,13 +201,13 @@ Request flow: the React panel posts to `POST /api/ai/generate` → `AIService` a
 
 | Provider | Type | Notes |
 |---|---|---|
-| `openai-compatible` | **Primary (default)** | Any OpenAI-compatible endpoint — LM Studio by default (`http://localhost:1234`), also vLLM etc. |
+| `openai-compatible` | **Primary (default)** | Any OpenAI-compatible endpoint — LM Studio by default (`http://host.docker.internal:1234` inside Docker, else `http://localhost:1234`), also vLLM etc. |
 | `gemini` | Cloud | Google Gemini Flash (`gemini-3.6-flash`) via `generateContent` REST; requires `GEMINI_API_KEY` |
 | `ollama` | Local | Ollama models via registry |
 | `mock` | Testing | Deterministic responses for tests |
 | `openai` | Stub | Registry entry only; **not implemented** — returns not-implemented |
 
-The **model registry** (13 static entries) exposes selectable models via `GET /api/ai/models`; the Copilot header dropdown and settings modal let the user pick provider/model per session. Default model: `qwen2.5-coder-1.5b-instruct` on LM Studio. The context builder only attaches domains that actually have data (`buildAiContext` never sends empty objects).
+The **model registry** (13 static entries) exposes selectable models via `GET /api/ai/models`; the Copilot header dropdown and settings modal let the user pick provider/model per session. Default model: `qwen2.5-coder-1.5b-instruct` on LM Studio (live verified 2026-08-25 via `host.docker.internal:1234` inside Docker, else `localhost:1234`; 90s frontend / 120s backend timeout, 24s for 19k prompt). The context builder only attaches domains that actually have data (`buildAiContext` never sends empty objects).
 
 **Limitations (deliberate, current-release scope):** no streaming; no server-side conversation memory; no authentication on `/api/ai/*`; single user; no RAG / vector database / agents / tool calling; no provider failover or retry logic; cloud use depends on the model endpoint being reachable. Full detail: [docs/ai/AI_LIMITATIONS.md](docs/ai/AI_LIMITATIONS.md).
 
@@ -278,7 +279,7 @@ python main.py                               # or via docker compose up -d api
 
 ## Docker Setup
 
-Seven compose services with health checks and ordered startup (`depends_on: condition: service_healthy`):
+Seven compose services with ordered startup. Core infrastructure services define Docker health checks; application services use `depends_on` where configured:
 
 | # | Service | Image | Port | Purpose |
 |---|---|---|---|---|
@@ -319,7 +320,7 @@ Never commit real credentials to `.env` — it is gitignored and excluded from t
 
 ## Testing
 
-The backend has **335 pytest test functions across 15 files — 225 covering the AI module** (router, service, config, context builder, prompt builder, providers, factory). With parameterization the suite collects 339 cases (229 AI), as documented in [docs/ai/AI_TESTING.md](docs/ai/AI_TESTING.md).
+The backend has **344 automated pytest cases passing across 335 test functions in 15 files — 229 covering the AI module + 5 feedback tests** (router, service, config, context builder, prompt builder, providers, factory). With parameterization the suite collects 344 cases (229 AI cases + 5 feedback tests), as documented in [docs/ai/AI_TESTING.md](docs/ai/AI_TESTING.md).
 
 ```bash
 cd python-engine

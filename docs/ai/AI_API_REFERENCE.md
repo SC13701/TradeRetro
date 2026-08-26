@@ -126,6 +126,8 @@ Run the full generation pipeline: assemble context from optional domain data, co
 {
     "user_query": "string",
     "provider_name": "qwen2.5-coder-1.5b-instruct",
+    "api_key": null,
+    "mode": "chat",
     "market_data": {},
     "strategy_data": {},
     "backtest_data": {},
@@ -138,6 +140,8 @@ Run the full generation pipeline: assemble context from optional domain data, co
 |---|---|---|---|---|
 | `user_query` | string | **Yes** | — | The user's question or instruction |
 | `provider_name` | string | No | `"qwen2.5-coder-1.5b-instruct"` | Model ID or provider name |
+| `api_key` | string\|null | No | `null` | Transient single-request API key; never persisted by the backend |
+| `mode` | string | No | `"chat"` | Analysis mode: `"chat"` or `"report"` |
 | `market_data` | object | No | `null` | Market context data |
 | `strategy_data` | object | No | `null` | Strategy context data |
 | `backtest_data` | object | No | `null` | Backtest context data |
@@ -177,6 +181,7 @@ Content-Type: application/json
 {
     "user_query": "What was the Sharpe ratio of the last backtest?",
     "provider_name": "mock",
+    "mode": "chat",
     "metrics_data": {
         "sharpe_ratio": 1.45,
         "max_drawdown": -0.12,
@@ -246,6 +251,8 @@ A validation failure (empty body, missing `user_query`, malformed JSON, or wrong
 ### Notes
 
 - The `provider_name` field accepts either a model ID (e.g., `"qwen2.5-coder-1.5b-instruct"`) or a provider name (e.g., `"mock"`).
+- If `provider_name` is unknown, provider resolution raises an unsupported-provider error and the endpoint returns HTTP 200 with `success: false`; there is no silent fallback to the default model.
+- `api_key` is intended for a transient user-supplied provider key. The frontend keeps it in store memory only and sends it per request.
 - Context fields (`market_data`, `strategy_data`, etc.) are optional. Missing fields result in `"available": false` in the context.
 - The `prompt` field in the response contains the full constructed prompt sent to the LLM, useful for debugging.
 - The `response` field may contain `"raw_response"` if the LLM output was not valid JSON.

@@ -37,8 +37,9 @@ Key behaviors:
 - On success it stores the **result snapshot** (`ran*` fields). Tearsheet
   charts, overlays, and the AI context builder all read the snapshot, so
   editing the form after a run never corrupts the displayed result.
-- `activeTab` (`'overview' | 'cross-asset' | 'pipeline' | 'quality'`) lives
-  here too — it drives the Dashboard main area.
+- Dashboard navigation is local component state in `Dashboard.jsx`
+  (`mode: 'manual' | 'correlation' | 'pipeline' | 'data-quality'`), not a
+  `useBacktestStore` field.
 
 ### `useAIStore` (`src/store/useAIStore.js`)
 
@@ -46,30 +47,26 @@ Copilot state machine:
 
 ```js
 {
-  panelOpen, messages[], loading, error, inputValue, draftPrompt,
+  panelOpen, messages[], loading, error, inputValue, focusRequest,
   models[], modelsLoaded, modelsError, selectedModel,
-  userApiKey, apiConfigured,
-  providerStatus: 'unknown' | 'local' | 'cloud' | 'unavailable',
-  availableProvider,
+  userApiKey,
+  providerStatus: 'unknown' | 'ready' | 'unavailable',
   // actions
-  openPanel/closePanel, setDraftPrompt, setInputValue,
+  togglePanel(), closePanel(), setDraftPrompt(), setInputValue(),
   clearConversation, setSelectedModel, setUserApiKey,
-  loadModels(), sendMessage(text), …
+  checkProviderAvailability(), loadModels(), sendMessage(text), …
 }
 ```
 
-- **Provider discovery**: `checkProviderAvailability()` probes
-  `http://localhost:1234/v1/models` (LM Studio) and
-  `http://localhost:11434/api/tags` (Ollama) with `no-cors` fetches and a
-  2.5 s timeout, then falls back to cloud (Gemini) if a user API key exists.
-  Results are cached for 8 s.
+- **Provider discovery**: `checkProviderAvailability()` probes `http://localhost:1234/v1/models` from browser for LM Studio plus `http://localhost:11434/api/tags` for Ollama with `no-cors` fetches and a 2.5 s timeout. Cloud providers (`gemini`, `openai`) are not probed client-side and remain `unknown` until a request succeeds or fails. Results are cached for 8 s.
 - **`sendMessage`**: pushes a user message, derives `providerOverride` from
-  the **selected model's provider** (`models.find(m => m.id === selectedModel)`),
-  builds the AI context via `aiContextBuilder.buildAiContext(backtest)`, and
-  calls `aiService.generate(text, providerOverride, contextPayload)`.
+  `selectedModel`, builds the AI context via
+  `aiContextBuilder.buildAiContext({ backtest })`, and calls
+  `aiService.generate(text, selectedModel, contextPayload, { apiKey })`.
   The backend picks the final provider/model and returns
-  `{success, provider, model, message|error}`; errors are mapped to friendly
-  strings and the header flips to **Not Available** on outage patterns.
+  `{success, provider, user_query, prompt, context, response, error}`; errors
+  are mapped to friendly strings and the header flips to **Not Available** on
+  outage patterns.
 - **Draft prompts**: quick actions call `setDraftPrompt`, which fills the
   composer (`PromptInput`) and requests focus via `focusRequest` — actions are
   hydrated with live backtest context (see `promptTemplates.js`).

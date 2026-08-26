@@ -71,14 +71,14 @@ Working — the primary provider. Talks to any OpenAI-compatible `/v1/chat/compl
 | Constructor param | Default | Note |
 |---|---|---|
 | `model` | `"qwen2.5-coder-7b-instruct"` | Overridden by `AIProviderFactory` with the resolved model ID |
-| `base_url` | `"http://localhost:1234"` | LM Studio's default |
+| `base_url` | `http://host.docker.internal:1234` inside Docker else `http://localhost:1234` | LM Studio default; Docker container reaches host via `host.docker.internal` |
 | `api_key` | `"not-needed"` | Local servers rarely require auth |
-| `timeout_seconds` | `120` | Generous for local LLMs on consumer hardware |
+| `timeout_seconds` | `120` | Generous for local LLMs (live Qwen 24s, 90s frontend) |
 
 ```python
 provider = OpenAICompatibleProvider(
     model="qwen2.5-coder-1.5b-instruct",
-    base_url="http://localhost:1234",
+    base_url="http://host.docker.internal:1234",  # inside Docker; use localhost:1234 on host dev
     api_key="not-needed",
 )
 ```

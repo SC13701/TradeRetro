@@ -13,25 +13,25 @@ The Mock Provider is always available and needs nothing installed. This is how t
 **Verify it works:**
 ```bash
 curl http://localhost:8000/api/ai/health
-# {"status": "ok", ...}
+# {"module": "ai", "status": "initialized"}
 curl -X POST http://localhost:8000/api/ai/generate \
   -H "Content-Type: application/json" \
-  -d '{"model": "mock", "prompt": "Hello"}'
+  -d '{"user_query": "Hello", "provider_name": "mock"}'
 ```
 
 ## Step 2: Attach the Live Backtest Context
 
 1. Configure a strategy (e.g. MA Crossover, RELIANCE.NS) and run the backtest.
-2. Open the Copilot and ask a state-aware question — the context bar in the panel shows exactly what will be attached (strategy, metrics, risk, trades).
+2. Open the Copilot and ask a state-aware question — the context bar in the panel shows exactly what will be attached (strategy, market, backtest, metrics).
 3. The backend combines your question with the state it received; you never have to paste numbers manually.
 
 ## Step 3: Switch to a Local Model (optional)
 
-**Option A — LM Studio (default config):**
+**Option A — LM Studio (default config, live verified):**
 
-1. Install LM Studio, download a model (e.g. `qwen2.5-coder-1.5b-instruct`), and start its local server (default: `http://localhost:1234`).
-2. Nothing else to configure — `openai_compatible_base_url` defaults to `http://localhost:1234`.
-3. In the app: AI Settings → select the model → Done. The header chip now shows the model name, and the availability probe marks it reachable.
+1. Install LM Studio, download `qwen2.5-coder-1.5b-instruct` (verified via `GET /v1/models` → 4 models), and start its local server (default `http://localhost:1234`, allow CORS).
+2. Docker: backend auto-uses `http://host.docker.internal:1234` (detects `/.dockerenv`, also set in `docker-compose.yml` `OPENAI_COMPATIBLE_BASE_URL`). Host dev: `http://localhost:1234`.
+3. In the app: AI Settings → select the model → Done. The header chip now shows the model name, and the availability probe (`no-cors` fetch to `/v1/models`) marks it reachable. Live prompt `Explain the standard backtest metrics...` returns in ~24s (90s frontend timeout, 120s backend).
 
 **Option B — Ollama:**
 
@@ -47,11 +47,11 @@ curl -X POST http://localhost:8000/api/ai/generate \
 
 | Setting | Default | Where |
 |---|---|---|
-| Default model | `qwen2.5-coder-1.5b-instruct` | `python-engine/ai/config.py` |
-| OpenAI-compatible base URL | `http://localhost:1234` | `python-engine/ai/config.py` |
-| Ollama endpoint | `http://localhost:11434` | client probe + server scan |
+| Default model | `qwen2.5-coder-1.5b-instruct` | `python-engine/ai/config.py` (live verified) |
+| OpenAI-compatible base URL | `host.docker.internal:1234` inside Docker else `localhost:1234` | `ai/config.py` (env `OPENAI_COMPATIBLE_BASE_URL` + `/.dockerenv` detection) |
+| Ollama endpoint | `http://localhost:11434` | client probe + optional registry discovery |
 | Gemini key/model | env `GEMINI_API_KEY` / `GEMINI_MODEL` | `.env` |
-| Timeout | 30 s (fetch wrapper); provider-internal timeouts | client + providers |
+| Timeout | 90 s frontend (`aiService.js`), 120 s backend (`OpenAICompatibleProvider`) | client + providers (live verified 24s) |
 
 Full details: [AI_CONFIGURATION.md](AI_CONFIGURATION.md).
 

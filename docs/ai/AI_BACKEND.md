@@ -46,7 +46,7 @@ Houses `AIConfig` (a plain `@dataclass`) and `AIConfigurationManager` for valida
 | `temperature` | `0.2` | Sampler temperature (delivered to provider payloads via `AIProviderFactory`) |
 | `max_tokens` | `1024` | Max response tokens (delivered to provider payloads via `AIProviderFactory`) |
 | `timeout_seconds` | `30` | Reserved; providers use their own internal timeouts (`OpenAICompatibleProvider` 120s, `OllamaProvider` 60s, `GeminiProvider` 60s) |
-| `openai_compatible_base_url` | `"http://localhost:1234"` | LM Studio default |
+| `openai_compatible_base_url` | `env OPENAI_COMPATIBLE_BASE_URL or host.docker.internal:1234 inside Docker else http://localhost:1234` | LM Studio default (live verified via host.docker.internal) |
 | `openai_compatible_api_key` | `"not-needed"` | Local servers rarely need auth |
 | `gemini_api_key` | `""` | Gemini API key; defaults to `GEMINI_API_KEY` env var |
 | `gemini_model` | `"gemini-3.6-flash"` | Gemini model ID; defaults to `GEMINI_MODEL` env var |

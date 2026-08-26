@@ -1,26 +1,25 @@
 # TradeRetro Frontend — Data Flows
 
 One backend (`localhost:8000`), one origin, JSON REST. This page documents who
-calls what, and the two HTTP clients in use.
+calls what, and the HTTP request paths in use.
 
 ## HTTP clients
 
-### `services/apiClient.js` (axios)
+### `services/apiClient.js` (Fetch API)
 
 ```js
 API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 ```
 
-- Axios instance with `baseURL`, JSON headers, `ApiError` normalization.
+- Browser Fetch wrapper with `API_BASE_URL`, JSON headers, timeout handling,
+  and `ApiError` normalization.
 - `setAuthTokenProvider(fn)` — optional auth header injection
   (future/optional auth flows); not used by the stock UI.
-- Used by: `aiService`, `marketService`, `pipelineService`, `feedbackService`.
+- Used by: `aiService`, `marketService`, and `pipelineService`.
 
 ### Raw `fetch` (with custom timeouts)
 
-- `useBacktestStore` — 30 s aborting timeout on `/api/backtest`
-  (`fetchWithTimeout`), because the engine's wall-clock can exceed axios
-  defaults during parameter sweeps/WFA.
+- `useBacktestStore` — 30 s aborting timeout on `/api/backtest` (general backtest/API timeout). AI Copilot uses 90 s frontend (`aiService.js`) / 120 s backend (`OpenAICompatibleProvider`) — live Qwen verified 24 s for 19k prompt, not 30 s.
 - `TickerInput` — `/api/universe` load and `/api/ingest/status/{jobId}`
   polling (2 s interval).
 
@@ -38,13 +37,13 @@ API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 | `WalkForward` | `GET /api/backtest/wfa?…` | Deep Analytics | Walk-forward splits + report |
 | `ChartWidget` | `GET /api/live/prices`, `/api/backtest/sweep` | Equity overlay candlesticks | Lightweight-charts render |
 | `aiService.fetchModels` | `GET /api/ai/models` | `useAIStore.loadModels` | Registry for settings + header chip |
-| `aiService.generate` | `POST /api/ai/generate` | `useAIStore.sendMessage` | `mode: chat/report`, `provider_name`, transient `api_key` |
+| `aiService.generate` | `POST /api/ai/generate` (90 s frontend) | `useAIStore.sendMessage` | `mode: chat/report`, `provider_name`, transient `api_key` |
 | `marketService` | `GET /api/live/quotes`, `/api/live/vix`, `/api/live/signals`, `/api/signals/unified/{ticker}` | Idle dashboard strips, TearsheetGrid live cards, CrossAssetMonitor | |
 | `pipelineService` | `GET /api/health`, `/api/health/pipeline` | PipelineDashboard | Worker + scheduler telemetry |
 | `quality` | `GET /api/quality/audit`, `/api/quality/audit/{ticker}` | DataQualityDashboard | Freshness/completeness gates |
 | `universe` | `GET /api/universe` | TickerInput, ControlBar | Symbol list + asset class |
 | `ingestion` | `POST /api/ingest` → `GET /api/ingest/status/{jobId}` | TickerInput Add-ticker | Async job; sync polled |
-| `feedbackService` | `POST /api/feedback` | FeedbackModal | Survey submit |
+| direct `fetch` | `POST /api/feedback` | FeedbackModal | Survey submit |
 
 ## Flow: running a backtest
 

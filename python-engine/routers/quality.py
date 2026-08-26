@@ -68,6 +68,9 @@ async def audit_all(recent: bool = Query(True, description="Restrict to recent r
     Returns a summary + per-ticker breakdown sorted by severity.
     """
     pool = get_pool()
+    if pool is None:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="Quality audit unavailable: PostgreSQL not connected")
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             "SELECT DISTINCT ticker FROM raw.historical_prices ORDER BY ticker"
@@ -112,4 +115,8 @@ async def audit_all(recent: bool = Query(True, description="Restrict to recent r
 @router.get("/audit/{ticker}")
 async def audit_one_ticker(ticker: str, recent: bool = Query(False)):
     """Drill-down audit for a single ticker (full history by default)."""
+    pool = get_pool()
+    if pool is None:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="Quality audit unavailable: PostgreSQL not connected")
     return await _audit_one(ticker, recent_only=recent)

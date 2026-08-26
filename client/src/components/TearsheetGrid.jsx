@@ -314,6 +314,13 @@ export default function TearsheetGrid({ theme }) {
 
   return (
     <div className="tearsheet">
+      {result?.metadata?.isSynthetic && (
+        <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', fontSize: 11, color: '#f59e0b', background: 'rgba(245,158,11,0.07)', borderColor: 'rgba(245,158,11,0.25)', marginBottom: 12 }}>
+          <AlertTriangle size={14} />
+          <span>Demo data — synthetic fallback (PostgreSQL unavailable). Historical results are illustrative; real TimescaleDB data not connected.</span>
+          <span style={{ marginLeft: 'auto', opacity: 0.7 }}>{result.metadata.dataSource}</span>
+        </div>
+      )}
       <KpiRibbon metrics={metrics} analytics={analytics} />
 
       <StrategyAssessment

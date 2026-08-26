@@ -56,6 +56,7 @@ class HistoricalDataWindow:
     visible_start_index: int
     requested_start_date: Optional[date]
     requested_end_date: Optional[date]
+    is_synthetic: bool = False
 
     @property
     def visible_frame(self) -> pd.DataFrame:
@@ -93,7 +94,18 @@ async def load_historical_data(
     end_date: Optional[str] = None,
     warmup_candles: int = 0,
 ) -> HistoricalDataWindow:
-    pg_ticker = ticker if ticker.endswith(".NS") else f"{ticker}.NS"
+    # Use the canonical resolver so macro tickers (USDINR/CRUDE/INDIAVIX) stay bare
+    # and aliases like NIFTY -> NIFTY50.NS resolve correctly, matching ops.user_universe.
+    try:
+        from services.ticker_resolver import normalize as _normalize
+
+        pg_ticker = _normalize(ticker)
+        # normalize("INDIAVIX.NS") returns "INDIAVIX.NS" but the warehouse key is bare "INDIAVIX"
+        if pg_ticker.endswith(".NS") and pg_ticker[:-3] in {"USDINR", "CRUDE", "INDIAVIX"}:
+            pg_ticker = pg_ticker[:-3]
+    except ValueError:
+        # Fallback for edge symbols not covered by resolver (e.g. ^NSEI)
+        pg_ticker = ticker if ticker.endswith(".NS") else f"{ticker}.NS"
     start_date_obj = _parse_optional_date(start_date, "startDate")
     end_date_obj = _parse_optional_date(end_date, "endDate")
 
@@ -134,11 +146,13 @@ async def load_historical_data(
     except Exception:
         pass
 
+    is_synthetic = False
     if rows:
         df = pd.DataFrame([dict(row) for row in rows])
     else:
         from services.synthetic_fallback import generate_synthetic_candles
         df = generate_synthetic_candles(pg_ticker, start_date_obj, end_date_obj)
+        is_synthetic = True
 
     float_cols = ["open", "high", "low", "close", "sma_20", "sma_50", "sma_200", "daily_return_pct"]
     for col in float_cols:
@@ -172,6 +186,7 @@ async def load_historical_data(
         visible_start_index=visible_start_index,
         requested_start_date=start_date_obj,
         requested_end_date=end_date_obj,
+        is_synthetic=is_synthetic,
     )
 
     if window.visible_count <= 0:

@@ -57,7 +57,7 @@ export default function KpiRibbon({ metrics, analytics }) {
         tone="neg" 
         sub="Peak to trough" 
         trend="Risk" 
-        badge={metrics.maxDrawdown <= 15 ? "LOW RISK" : "CRITICAL"} 
+        badge={Math.abs(metrics.maxDrawdown) <= 15 ? "LOW RISK" : "CRITICAL"}
       />
       <Kpi 
         icon={Activity} 

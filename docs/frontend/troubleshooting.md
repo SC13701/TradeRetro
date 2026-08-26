@@ -27,8 +27,8 @@ symptom, apply the fix.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Header **Not Available** | No LM Studio/Ollama reachable, no API key | Start LM Studio (`localhost:1234`) or Ollama (`:11434`); or add cloud key in Settings (memory-only); or pick **Mock Provider** for offline demo |
-| "Thinking…" for > 30 s | Provider connect timeout (cloud/local engine hung) | Select a reachable model in Settings; check backend log for provider error |
+| Header **Not Available** | No LM Studio/Ollama reachable, no API key | Host dev: start LM Studio `http://localhost:1234` or Ollama `:11434`; Docker: backend reaches host via `http://host.docker.internal:1234` (container `localhost` is not host); or add cloud key in Settings; or pick **Mock Provider** for offline demo |
+| "Thinking…" for > 30 s | General apiClient 30 s vs AI 90 s frontend / 120 s backend timeout; live Qwen verified ~24 s for 19k prompt | AI uses 90 s frontend (`aiService.js`) / 120 s backend (`OpenAICompatibleProvider`), not general 30 s. Select reachable model, check backend log. |
 | Response is deterministic text | Mock Provider selected | Expected — designed for offline/test |
 | Model dropdown empty | `/api/ai/models` failed | Verify `curl localhost:8000/api/ai/models`; restart backend if needed |
 | Error mentions `connection refused` | Provider port mismatch | LM Studio must expose OpenAI-compatible API on 1234 |

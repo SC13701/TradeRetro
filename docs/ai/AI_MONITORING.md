@@ -22,8 +22,8 @@ Returns the router's liveness status. Use it in smoke scripts and CI gates befor
 | `unavailable` | Probes failed / timed out | Models greyed out; Mock Provider still selectable |
 | `unknown` | No probe has completed yet | Default until the first probe settles |
 
-- Probes: `http://localhost:1234/v1/models` (LM Studio / OpenAI-compatible), `http://localhost:11434/api/tags` (Ollama) — `no-cors`, with an `AbortController` timeout so a hung server can't wedge the UI.
-- The server independently scans upstream availability before resolving a model, so the client status and the served model always agree.
+- Probes: `http://localhost:1234/v1/models` from browser (client `useAIStore` no-cors) plus `http://localhost:11434/api/tags` (Ollama) with `AbortController` timeout so a hung local server can't wedge the UI.
+- The server returns the static registry plus any Ollama models discovered by `registry.discover_ollama_models()`; it does not hide OpenAI-compatible or Gemini entries just because an upstream is unreachable. Runtime provider failures are returned by `/api/ai/generate` as HTTP 200 with `success: false`.
 
 ## 3. Request-Level Signals (what to watch in logs)
 
@@ -31,13 +31,13 @@ Returns the router's liveness status. Use it in smoke scripts and CI gates befor
 |---|---|---|---|
 | Response latency | < 5 s (local), 2–15 s (cloud) | Steady growth | Model too large for the host; move to smaller model |
 | HTTP result | 200 (success: true) | 200 (success: false) / 400 | Provider unreachable / validation failure → check provider & params; check `GEMINI_API_KEY` |
-| Timeout | never | browser 30 s abort | See [AI_TROUBLESHOOTING.md](AI_TROUBLESHOOTING.md) |
-| Fallbacks | rarely | Mock Provider picked while a local server is running | Server scan disagreed with client probe — check server reachability |
+| Timeout | never | general apiClient 30s abort, AI 90s frontend / 120s backend | See [AI_TROUBLESHOOTING.md](AI_TROUBLESHOOTING.md) (live Qwen 24s) |
+| Fallbacks | rarely | Mock Provider picked while a local server is running | User selection or local probe state differs from intended provider — check server reachability |
 
 ## 4. Smoke Checklist (run before each release candidate)
 
 1. `GET /api/ai/health` → ok.
-2. `POST /api/ai/generate` with `model: "mock"` → 200 (`success: true`) + deterministic text (< 1 s).
+2. `POST /api/ai/generate` with `{"user_query":"Hello","provider_name":"mock"}` → 200 (`success: true`) + deterministic text (< 1 s).
 3. UI: AI panel opens; model chip renders; Mock Provider selected.
 4. With context: run a backtest, ask a state-aware question, confirm context bar shows strategy + metrics.
 5. Negative test: point the client probe at a dead port → chip shows unavailable, Mock still answers.

@@ -39,8 +39,11 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@timescaledb:5432/${POSTGRES_DB:-traderetro_raw}
       REDIS_URL: redis://redis:6379
       PREFECT_API_URL: http://prefect-server:4200/api
+      OPENAI_COMPATIBLE_BASE_URL: ${OPENAI_COMPATIBLE_BASE_URL:-http://host.docker.internal:1234}
     ports:
       - "8000:8000"
+    volumes:
+      - ./feedback:/app/feedback
     depends_on:
       timescaledb:
         condition: service_healthy

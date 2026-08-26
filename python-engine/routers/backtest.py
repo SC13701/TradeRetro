@@ -99,7 +99,8 @@ def _build_metadata(start_time: float, window: HistoricalDataWindow, req: Backte
         "warmupCandlesAvailable": window.buffered_count,
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()),
         "executionEngine": "python",
-        "dataSource": "timescaledb_medallion",
+        "dataSource": "synthetic_fallback" if getattr(window, "is_synthetic", False) else "timescaledb_medallion",
+        "isSynthetic": bool(getattr(window, "is_synthetic", False)),
     }
 
 

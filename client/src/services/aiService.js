@@ -33,7 +33,7 @@ export async function generate(userQuery, providerName, contextPayload = {}, opt
   };
   if (providerName) body.provider_name = providerName;
   if (options.apiKey) body.api_key = options.apiKey;
-  return POST('/api/ai/generate', body, { timeoutMs: 60000 });
+  return POST('/api/ai/generate', body, { timeoutMs: 90000 });
 }
 
 export { MODE_CHAT, MODE_REPORT };

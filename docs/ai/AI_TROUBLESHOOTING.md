@@ -4,23 +4,23 @@
 
 ### 1. "I get the mock response all the time"
 
-- **Cause:** The Mock Provider is selected (or the default of the local model is unreachable and the server fell back).
-- **Fix:** Start your local server (LM Studio `http://localhost:1234`, or Ollama `http://localhost:11434`), open AI Settings, select the model, wait for the reachability probe, then re-ask. If the chip never turns green, see #2.
+- **Cause:** The Mock Provider is selected. The server does not silently fall back from a failed local model to Mock; provider failures return `success: false`.
+- **Fix:** Start your local server (LM Studio `http://host.docker.internal:1234` inside Docker else `http://localhost:1234`, or Ollama `http://localhost:11434`), open AI Settings, select the model, wait for the reachability probe, then re-ask. If the chip never turns green, see #2.
 
 ### 2. Model chip shows a provider as unavailable / greyed out
 
-- **Cause 1:** Local server not running. Check: `curl http://localhost:1234/v1/models` or `curl http://localhost:11434/api/tags`.
-- **Cause 2:** Server bound to a different port/host than the probe URL. The probe and the server scan must agree — align the URL in `python-engine/ai/config.py` (`openai_compatible_base_url`) with the client probe target.
-- **Fix:** Start the server first, then reopen AI Settings; run the curl checks to confirm reachability before retrying.
+- **Cause 1:** Local server not running. Host dev: `curl http://localhost:1234/v1/models` or `curl http://localhost:11434/api/tags`. From Docker api container: `curl http://host.docker.internal:1234/v1/models` (container `localhost` is not host).
+- **Cause 2:** Server bound to a different port/host than the probe URL. Align the URL in `python-engine/ai/config.py` (`openai_compatible_base_url` via `OPENAI_COMPATIBLE_BASE_URL` env and `/.dockerenv` detection) with the client probe target.
+- **Fix:** Start the server first, then reopen AI Settings; run the curl checks (host vs Docker as above) to confirm reachability before retrying.
 
 ### 3. Generate failure / banner "provider unavailable"
 
 - **Cause:** The requested provider refused or never answered; `AIService` returns a structured error (`success: false`) with a human-readable message.
 - **Fix:** Verify the provider endpoint + key (Gemini: `GEMINI_API_KEY` in `.env`; restart the API). For local providers, see #2. The Mock Provider never fails — use it to prove the app plumbing works.
 
-### 4. Browser times out (30 s AbortController)
+### 4. Browser times out
 
-- **Cause:** Slow or hung model host; oversized model on a small machine; cloud endpoint latency spike.
+- **Cause:** Slow or hung model host; oversized model on a small machine; cloud endpoint latency spike. Note: general `apiClient` aborts at 30s, but AI Copilot frontend (`aiService.js`) allows 90s and backend provider allows 120s (live Qwen took 24s for 19k prompt). `AIConfig.timeout_seconds` (30) is reserved, not operative.
 - **Fix:** Use a smaller model (e.g. `qwen2.5-coder-1.5b-instruct` over a 7B); keep models quantized appropriately for RAM; retry; watch server logs for the request actually landing.
 
 ### 5. Model not listed in AI Settings
@@ -41,10 +41,12 @@
 ### 8. Raw provider diagnostics
 
 ```bash
-# LM Studio (OpenAI-compatible)
+# LM Studio (OpenAI-compatible) — host dev
 curl http://localhost:1234/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{"model": "qwen2.5-coder-1.5b-instruct", "messages": [{"role": "user", "content": "ping"}]}'
+# From Docker api container, use host.docker.internal:1234
+# curl http://host.docker.internal:1234/v1/chat/completions -H "Content-Type: application/json" -d '{"model":"qwen2.5-coder-1.5b-instruct","messages":[{"role":"user","content":"ping"}]}'
 
 # Ollama
 curl http://localhost:11434/api/generate -d '{"model": "llama3.2", "prompt": "ping"}'

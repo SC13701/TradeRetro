@@ -37,11 +37,11 @@ component.
 | State | Zustand 5 | Minimal boilerplate, store colocated with components |
 | Charts | Recharts 3.7, lightweight-charts 5.1 | Time series + candlestick depth |
 | Markdown (AI output) | react-markdown 10 + remark-gfm | Renders Copilot responses |
-| HTTP | axios (api client) + raw `fetch` where timeouts are custom-tuned | See `data-flows.md` |
+| HTTP | Browser Fetch API via `services/apiClient.js` + direct tuned `fetch` in a few components | See `data-flows.md` |
 | Icons | lucide-react | Lightweight, tree-shaken |
 | Class helpers | clsx + tailwind-merge (`ui/styles.js`) | Conditional class composition |
 
-## Module map (`client/src`)
+## Representative module map (`client/src`)
 
 ```
 src/
@@ -52,16 +52,15 @@ src/
 │  ├─ product.js             PRODUCT: capstone version/branding strings
 │  └─ colors.js              raw theme hexes + semantic token names (charts)
 ├─ services/
-│  ├─ apiClient.js           axios instance, API_BASE_URL, ApiError, auth hook
+│  ├─ apiClient.js           Fetch wrapper, API_BASE_URL, ApiError, auth hook
 │  ├─ aiService.js           /api/ai/models + /api/ai/generate (chat/report)
 │  ├─ aiContextBuilder.js    backtest context → structured AI context payloads
 │  ├─ promptTemplates.js     quick actions + strategy param labels
 │  ├─ marketService.js       /api/live/* + /api/signals/unified
 │  ├─ pipelineService.js     /api/health*, /api/quality/audit, /api/universe
-│  ├─ backtestService.js     /api/backtest, /sweep, /wfa (contract reference)
-│  └─ feedbackService.js     /api/feedback submit
+│  └─ backtestService.js     /api/backtest, /sweep, /wfa (contract reference)
 ├─ store/
-│  ├─ useBacktestStore.js    config, run action, result, tabs
+│  ├─ useBacktestStore.js    config, run action, result snapshot
 │  └─ useAIStore.js          copilot state, provider probing, sendMessage
 └─ components/
    ├─ Landing.jsx            landing page
@@ -80,7 +79,7 @@ src/
    ├─ CrossAssetMonitor.jsx  correlation analytics
    ├─ PipelineDashboard.jsx  infra health + Grafana embed
    ├─ DataQualityDashboard.jsx audit dashboard
-   ├─ copilot/               CopilotPanel, Header, EmptyState, QuickActions,
+   ├─ copilot/               CopilotPanel, CopilotHeader, EmptyState, QuickActions,
    │                         ExamplePrompts, ConversationList, MessageBubble,
    │                         PromptInput, SettingsModal, ModelPickerDropdown,
    │                         modelGroups, LoadingIndicator
@@ -99,10 +98,11 @@ src/
    `runBacktest` POSTs, stores `result` + a snapshot (`ranTicker`,
    `ranRange`, `ranStrategyParams`) so downstream charts never change when the
    form is edited post-run.
-4. **Tab switch** — `activeTab` in `useBacktestStore` swaps the main content;
+4. **Tab switch** — local `mode` state in `Dashboard.jsx`
+   (`manual`, `correlation`, `pipeline`, `data-quality`) swaps the main content;
    each dashboard mounts its own fetchers.
-5. **AI Copilot** — `useAIStore.openPanel()` reveals the right rail; the store
-   probes LM Studio (:1234) and Ollama (:11434), falls back to cloud status;
+5. **AI Copilot** — `useAIStore.togglePanel()` reveals the right rail; the store
+   probes LM Studio (:1234) and Ollama (:11434) for local reachability;
    `sendMessage` builds a context payload via `buildAiContext` and calls
    `/api/ai/generate`.
 

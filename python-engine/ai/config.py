@@ -18,6 +18,24 @@ DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
 
 
+def _resolve_openai_compatible_base_url() -> str:
+    # Explicit env wins, then auto-detect Docker via /.dockerenv which is present
+    # inside the api container. Inside Docker, host LM Studio is reachable at
+    # host.docker.internal, not localhost (container loopback).
+    env = os.getenv("OPENAI_COMPATIBLE_BASE_URL") or os.getenv("LM_STUDIO_BASE_URL")
+    if env:
+        return env.rstrip("/")
+    # Detect Docker runtime
+    try:
+        import pathlib
+
+        if pathlib.Path("/.dockerenv").exists():
+            return "http://host.docker.internal:1234"
+    except Exception:
+        pass
+    return "http://localhost:1234"
+
+
 @dataclass
 class AIConfig:
     """Dataclass holding configuration parameters for AI Copilot."""
@@ -26,8 +44,8 @@ class AIConfig:
     temperature: float = 0.2
     max_tokens: int = 1024
     timeout_seconds: int = 30  # reserved; providers use their own internal timeouts
-    openai_compatible_base_url: str = "http://localhost:1234"
-    openai_compatible_api_key: str = "not-needed"
+    openai_compatible_base_url: str = field(default_factory=_resolve_openai_compatible_base_url)
+    openai_compatible_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_COMPATIBLE_API_KEY", "not-needed"))
     gemini_api_key: str = field(
         default_factory=lambda: os.getenv("GEMINI_API_KEY", ""),
     )

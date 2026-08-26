@@ -12,8 +12,8 @@ Configuration for the AI Copilot is largely self-contained within `python-engine
 | `temperature` | `float` | `0.2` | LLM sampling temperature (0.0–2.0); delivered to provider payloads via `AIProviderFactory` |
 | `max_tokens` | `int` | `1024` | Maximum tokens in the generated response; delivered to provider payloads via `AIProviderFactory` |
 | `timeout_seconds` | `int` | `30` | Reserved; providers use their own internal timeouts (see below) |
-| `openai_compatible_base_url` | `str` | `"http://localhost:1234"` | Base URL for openai-compatible provider |
-| `openai_compatible_api_key` | `str` | `"not-needed"` | API key for openai-compatible provider |
+| `openai_compatible_base_url` | `str` | `env OPENAI_COMPATIBLE_BASE_URL or host.docker.internal:1234 inside Docker else http://localhost:1234` | Base URL for openai-compatible provider (auto-detects Docker via `/.dockerenv`) |
+| `openai_compatible_api_key` | `str` | `"not-needed"` (env `OPENAI_COMPATIBLE_API_KEY`) | API key for openai-compatible provider |
 | `gemini_api_key` | `str` | `""` | Google Gemini API key; defaults to the `GEMINI_API_KEY` env var |
 | `gemini_model` | `str` | `"gemini-3.6-flash"` | Gemini model ID; defaults to the `GEMINI_MODEL` env var |
 | `gemini_base_url` | `str` | `"https://generativelanguage.googleapis.com"` | Gemini API base URL; defaults to the `GEMINI_BASE_URL` env var |
@@ -44,19 +44,19 @@ Model selection is handled by the registry (`ai/registry.py`). The default model
 
 ## LM Studio Configuration
 
-LM Studio is the primary target for the `openai-compatible` provider:
+LM Studio is the primary target for the `openai-compatible` provider (live verified 2026-08-25 with Qwen 2.5 Coder 1.5B):
 
 | Setting | Default | Notes |
 |---|---|---|
-| Base URL | `http://localhost:1234` | LM Studio's default server port |
+| Base URL | `http://host.docker.internal:1234` inside Docker, else `http://localhost:1234` | LM Studio default port; `host.docker.internal` is required when FastAPI runs in Docker (container `localhost` is not host) |
 | API Key | `"not-needed"` | Local servers typically don't require auth |
-| Model | `"qwen2.5-coder-1.5b-instruct"` | Must match the model loaded in LM Studio |
-| Timeout | 120s | Set within the provider, not in `AIConfig` |
+| Model | `"qwen2.5-coder-1.5b-instruct"` | Must match model loaded in LM Studio (verified via `GET /v1/models` → 4 models) |
+| Timeout | 120s backend, 90s frontend | `OpenAICompatibleProvider` 120s, `aiService.js` 90s (increased from 60s after live verification) |
 
 To use LM Studio:
-1. Launch LM Studio and load a model (e.g., `Qwen2.5-Coder-1.5B-Instruct`)
-2. Start the local inference server (default: port 1234)
-3. Send requests to `POST /api/ai/generate` with `provider_name: "qwen2.5-coder-1.5b-instruct"`
+1. Launch LM Studio and load `qwen2.5-coder-1.5b-instruct` (verified) and start server (default port 1234, must allow CORS).
+2. When running `docker compose up`, the backend auto-uses `host.docker.internal:1234` (via `/.dockerenv` detection and `docker-compose.yml` `OPENAI_COMPATIBLE_BASE_URL`).
+3. Send requests to `POST /api/ai/generate` with `provider_name: "qwen2.5-coder-1.5b-instruct"` — verified live response in 24s for `Explain the standard backtest metrics...`.
 
 ## Tradeoffs
 
@@ -74,14 +74,10 @@ The Gemini provider is different — it is a cloud API requiring a secret. Its t
 ### Why separate timeout values?
 
 `AIConfig.timeout_seconds` (30s) is currently **reserved** — no provider reads it.
-`OpenAICompatibleProvider` uses a 120s timeout because local LLMs on consumer
-hardware can be slow, especially for longer generations. `OllamaProvider` uses
-60s. These are internal defaults in the provider classes, not in `AIConfig`.
+`OpenAICompatibleProvider` uses 120s because Qwen 1.5B on consumer hardware takes 24-35s for a 19k-token backtest prompt (live verified). `OllamaProvider` uses 60s. Frontend `aiService.js` uses 90s (increased from 60s) to avoid aborting before backend. These are the operative timeouts, not `AIConfig`.
 
 Similarly, `AIConfig.temperature` (0.2) and `AIConfig.max_tokens` (1024) are
-**delivered to every provider** by `AIProviderFactory`: openai-compatible and
-gemini include them in the request payload, and ollama forwards them via the
-`options` block. They are the operative generation settings, not placeholders.
+**delivered to every provider** by `AIProviderFactory`.
 
 ### What's Next
 

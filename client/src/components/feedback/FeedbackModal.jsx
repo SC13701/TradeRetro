@@ -146,6 +146,7 @@ export default function FeedbackModal({ onClose }) {
   const [responses, setResponses] = useState(INITIAL_RESPONSES);
   const [missing, setMissing] = useState([]);
   const [emailError, setEmailError] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -166,6 +167,7 @@ export default function FeedbackModal({ onClose }) {
       emailProblem = 'Please enter a valid email address or leave it empty.';
     }
     setEmailError(emailProblem);
+    setSubmitError(null);
 
     if (stillMissing.length > 0 || emailProblem) return;
 
@@ -183,7 +185,13 @@ export default function FeedbackModal({ onClose }) {
       })
       .catch((err) => {
         setSubmitting(false);
-        setEmailError(err.message || 'Failed to submit feedback. Please try again.');
+        const msg = err.message || 'Failed to submit feedback. Please try again.';
+        // TIMEOUT and NETWORK errors are server issues, not validation — show separately
+        if (err.code === 'TIMEOUT' || msg.toLowerCase().includes('timed out')) {
+          setSubmitError('Request timed out — the server took too long to respond. Please check your connection and try again.');
+        } else {
+          setSubmitError(msg);
+        }
       });
   };
 
@@ -191,6 +199,7 @@ export default function FeedbackModal({ onClose }) {
     setResponses(INITIAL_RESPONSES);
     setMissing([]);
     setEmailError(null);
+    setSubmitError(null);
     setSubmitting(false);
     setSubmitted(false);
   };
@@ -242,7 +251,7 @@ export default function FeedbackModal({ onClose }) {
           noValidate
           aria-label="Feedback form"
         >
-          {(missing.length > 0 || emailError) && (
+          {missing.length > 0 && (
             <div id="tr-fb-top-error" className="tr-fb-error-banner" role="alert" tabIndex={-1}>
               <CircleAlert size={15} />
               <div className="tr-fb-error-copy">
@@ -251,8 +260,25 @@ export default function FeedbackModal({ onClose }) {
                   {missing.map((key) => (
                     <MissingLabel key={key} label={MISSING_LABELS[key]} />
                   ))}
-                  {emailError && <MissingLabel label={emailError} />}
                 </span>
+              </div>
+            </div>
+          )}
+          {emailError && (
+            <div className="tr-fb-error-banner" role="alert" style={{ marginTop: missing.length > 0 ? 8 : 0 }}>
+              <CircleAlert size={15} />
+              <div className="tr-fb-error-copy">
+                <strong>Please check your email.</strong>
+                <span className="tr-fb-missing-list"><MissingLabel label={emailError} /></span>
+              </div>
+            </div>
+          )}
+          {submitError && (
+            <div className="tr-fb-error-banner tr-fb-submit-error" role="alert">
+              <CircleAlert size={15} />
+              <div className="tr-fb-error-copy">
+                <strong>{submitError.includes('timed out') ? 'Request timed out' : 'Submission failed'}</strong>
+                <span>{submitError}</span>
               </div>
             </div>
           )}

@@ -1,8 +1,8 @@
 # AI Testing Guide
 
-## Test Report — v1.2.1
+## Test Report — Current (344 cases across 335 functions)
 
-The AI module has a dedicated automated test suite. The full backend suite stands at **339 tests**, of which **229 cover the AI module** across seven files:
+The AI module has a dedicated automated test suite. The full backend suite stands at **344 automated pytest cases passing across 335 test functions (229 AI cases + 5 feedback tests)**, of which **229 cover the AI module** across seven files:
 
 | File | Scope |
 |---|---|
@@ -21,7 +21,7 @@ This document also serves as a manual testing reference for live provider verifi
 | Component | Detail |
 |---|---|
 | Backend | FastAPI application running on `http://localhost:8000` |
-| LLM Inference Server | LM Studio (default: `http://localhost:1234`) |
+| LLM Inference Server | LM Studio (`http://host.docker.internal:1234` inside Docker, else `http://localhost:1234`; verified live) |
 | Primary Model | Qwen2.5-Coder-1.5B-Instruct (loaded in LM Studio) |
 | Alternative Models | Any model registered in `REGISTERED_MODELS` or discovered via Ollama |
 | Operating System | Windows 11 |
@@ -203,24 +203,24 @@ curl -X POST http://localhost:8000/api/ai/generate \
 
 The same `400 VALIDATION_ERROR` contract applies to malformed JSON and wrong field types (see `test_ai_router.py::TestGenerateValidation`).
 
-## LM Studio Verification
+## LM Studio Verification (Live Verified 2026-08-25)
 
 To test with a real LLM:
 
-1. Launch LM Studio and load a model (e.g., `Qwen2.5-Coder-1.5B-Instruct`)
-2. Start the local inference server (default port: 1234)
-3. Run the generate endpoint with the model:
+1. Launch LM Studio and load `qwen2.5-coder-1.5b-instruct` (verified via `GET /v1/models` → 4 models) and start server (port 1234, allow CORS).
+2. Docker: backend auto-uses `http://host.docker.internal:1234` (detects `/.dockerenv`); host dev: `http://localhost:1234`.
+3. Run:
 
 ```bash
 curl -X POST http://localhost:8000/api/ai/generate \
   -H "Content-Type: application/json" \
   -d '{
-    "user_query": "What is a Sharpe ratio?",
+    "user_query": "Explain the standard backtest metrics and how they should be interpreted together.",
     "provider_name": "qwen2.5-coder-1.5b-instruct"
   }'
 ```
 
-**Expected:** `success: true` with a real LLM-generated response in the `response.response` field. Generation may take several seconds on consumer hardware.
+**Expected (live verified):** `success: true` with real Qwen response in `response.response` (took 24s for 19k prompt, 90s frontend / 120s backend timeout). Example start: `### Summary\nThe standard backtest metrics are Net Profit, Total Return...`
 
 ## Provider Verification
 
@@ -299,7 +299,7 @@ The AI suite is organized by module layer so a failure pinpoints the responsible
 
 ## Running Tests
 
-To run the full backend suite (339 tests):
+To run the full backend suite (344 tests):
 
 ```bash
 cd python-engine

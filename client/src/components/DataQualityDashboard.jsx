@@ -99,12 +99,15 @@ function MedallionHealth() {
   const [err, setErr] = useState(null);
 
   const fetchSnap = useCallback(async () => {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 15000);
     try {
-      const r = await fetch(`${API}/health/pipeline`);
+      const r = await fetch(`${API}/health/pipeline`, { signal: controller.signal });
       if (!r.ok) { setErr(`HTTP ${r.status}`); return; }
       setSnap(await r.json());
       setErr(null);
-    } catch (e) { setErr(e.message); }
+    } catch (e) { setErr(e.name === 'AbortError' ? 'Pipeline health timed out' : e.message); }
+    finally { clearTimeout(tid); }
   }, []);
 
   useEffect(() => {

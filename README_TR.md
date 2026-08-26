@@ -1,5 +1,7 @@
 # TradeRetro
 
+> **Superseded draft / historical README.** This file is retained as an earlier project draft and may contain outdated component names, test counts, setup notes, and licensing language. For the current implementation and submission-facing claims, use [README.md](README.md).
+
 [![CI](https://github.com/Adhi-opp/TradeRetro/actions/workflows/ci.yml/badge.svg)](https://github.com/Adhi-opp/TradeRetro/actions/workflows/ci.yml)
 
 A high-throughput financial data pipeline and quantitative backtesting platform for NSE equities. Ingests live market data via the Upstox V3 WebSocket, persists to a TimescaleDB Medallion warehouse with continuous bronze→silver→gold aggregation, orchestrates EOD pipelines through Prefect, and serves a React UI for cross-asset research and strategy backtesting.
